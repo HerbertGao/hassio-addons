@@ -1,0 +1,59 @@
+#!/usr/bin/with-contenv bashio
+# shellcheck shell=bash
+
+bashio::log.info "EasyTier addon — upstream core 2.7.2 (easytier/easytier:v2.7.2)"
+
+OPTIONS_FILE="/data/options.json"
+STATE_DIR="/config/easytier"
+MACHINE_ID_FILE="${STATE_DIR}/machine_id"
+
+mkdir -p "${STATE_DIR}"
+export HOME="${STATE_DIR}"
+
+row_count=0
+if [[ -f "${OPTIONS_FILE}" ]]; then
+  while IFS= read -r row; do
+    [[ -z "${row}" || "${row}" == "null" ]] && continue
+  row_count=$((row_count + 1))
+  name=$(jq -r '.name // empty' <<<"${row}")
+  value=$(jq -r '.value // empty' <<<"${row}")
+  typ=$(jq -r '.type // "string"' <<<"${row}")
+
+  if [[ -z "${name}" ]]; then
+    bashio::log.warning "跳过缺少 name 的 env_vars 条目"
+    continue
+  fi
+
+  case "${typ}" in
+    boolean|integer|string|"")
+      export "${name}=${value}"
+      bashio::log.info "环境变量已设置: ${name}"
+      ;;
+    *)
+      bashio::log.warning "未知 type=${typ}，按 string 处理: ${name}"
+      export "${name}=${value}"
+      ;;
+  esac
+  done < <(jq -c '.env_vars[]?' "${OPTIONS_FILE}" 2>/dev/null)
+fi
+
+if [[ "${row_count}" -eq 0 ]]; then
+  bashio::log.warning "未配置 env_vars；请在应用「配置」中设置 ET_NETWORK_NAME、ET_NETWORK_SECRET、ET_IPV4、ET_PEERS 等。"
+fi
+
+if [[ -z "${ET_MACHINE_ID:-}" ]]; then
+  if [[ -s "${MACHINE_ID_FILE}" ]]; then
+    ET_MACHINE_ID="$(tr -d '\r\n' <"${MACHINE_ID_FILE}")"
+    export ET_MACHINE_ID
+    bashio::log.info "已从 ${MACHINE_ID_FILE} 加载 ET_MACHINE_ID"
+  else
+    ET_MACHINE_ID=$(cat /proc/sys/kernel/random/uuid)
+    printf '%s\n' "${ET_MACHINE_ID}" >"${MACHINE_ID_FILE}"
+    chmod 600 "${MACHINE_ID_FILE}"
+    export ET_MACHINE_ID
+    bashio::log.info "已生成并持久化新的 ET_MACHINE_ID 到 ${MACHINE_ID_FILE}"
+  fi
+fi
+
+bashio::log.info "启动 easytier-core …"
+exec /sbin/tini -s -- easytier-core
