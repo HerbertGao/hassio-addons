@@ -43,7 +43,7 @@ fi
 
 if [[ -z "${ET_MACHINE_ID:-}" ]]; then
   if [[ -s "${MACHINE_ID_FILE}" ]]; then
-    read -r ET_MACHINE_ID <"${MACHINE_ID_FILE}"
+    ET_MACHINE_ID="$(tr -d '\r\n' <"${MACHINE_ID_FILE}")"
     export ET_MACHINE_ID
     bashio::log.info "已从 ${MACHINE_ID_FILE} 加载 ET_MACHINE_ID"
   else
