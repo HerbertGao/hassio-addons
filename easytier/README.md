@@ -23,10 +23,15 @@
 
 可选：在挂载的 `/config` 下放置 `easytier.toml`，并设置 `ET_CONFIG_FILE` 指向该文件。
 
+## 持久化
+
+- 应用配置目录（`/config`）下会维护 `easytier/machine_id`：若未在 `env_vars` 中设置 `ET_MACHINE_ID`，首次启动会生成 UUID 并写入该文件，重建容器后身份保持不变。
+- 可将 `ET_CONFIG_FILE` 指向 `/config/easytier/easytier.toml` 以使用文件配置（需自行创建，勿提交密钥到 Git）。
+
 ## 权限与网络
 
 - `host_network: true`
-- `privileged: NET_ADMIN`
+- `privileged: NET_ADMIN`、`NET_RAW`（Supervisor 新版默认不再隐式授予 `NET_RAW`）
 - 设备：`/dev/net/tun`
 - 默认 **不** 随 Home Assistant 开机自动启动（`boot: manual`），与 ha-china 版本一致
 

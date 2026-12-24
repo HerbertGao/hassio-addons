@@ -9,10 +9,12 @@ url: https://github.com/HerbertGao/hassio-addons/tree/master/easytier
 arch:
   - aarch64
   - amd64
+init: false
 boot: manual
 host_network: true
 privileged:
   - NET_ADMIN
+  - NET_RAW
 devices:
   - /dev/net/tun
 panel_icon: mdi:lan-connect
